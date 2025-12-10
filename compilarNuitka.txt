@@ -1,0 +1,50 @@
+Standalone:
+.\venv\Scripts\activate
+
+python -m nuitka `
+  --standalone `
+  --windows-disable-console `
+  --enable-plugin=tk-inter `
+  --include-package=customtkinter `
+  --include-package=psutil `
+  --include-package=wmi `
+  --include-package=win32com `
+  --include-data-dir=image=image `
+  --output-dir=dist `
+  inventory_gui.py
+
+Un solo .exe
+.\venv\Scripts\activate
+
+python -m nuitka `
+  --onefile `
+  --windows-console-mode=disable `
+  --enable-plugin=tk-inter `
+  --include-package=customtkinter `
+  --include-package=psutil `
+  --include-package=wmi `
+  --include-package=win32com `
+  --output-dir=dist `
+  --include-data-dir=image=image `
+  inventory_gui.py
+
+
+VERSION 2:
+.\venv\Scripts\activate
+
+python -m nuitka `
+  --onefile `
+  --windows-console-mode=disable `
+  --enable-plugin=tk-inter `
+  --include-package=customtkinter `
+  --include-package=psutil `
+  --include-package=wmi `
+  --include-package=win32com `
+  --include-data-dir=image=image `
+  --nofollow-import-to=win32com.test `
+  --nofollow-import-to=unittest `
+  --nofollow-import-to=setuptools `
+  --windows-icon-from-ico=image\icon.ico `
+  --output-dir=dist `
+  inventory_gui.py
+

@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+*.log
+
+# Virtualenv
+venv/
+.env/
+
+# Build outputs
+dist/
+build/
+*.spec
+*.exe
+*.dll
+
+# IDE
+.vscode/
+.idea/
+
+# App generated files
+inventario/
+ui_config.json
