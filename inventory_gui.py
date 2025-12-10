@@ -14,8 +14,16 @@ from inventory_core import write_inventory_csv
 #   - Carpeta de inventario por defecto junto al .exe
 #   - Íconos por tema + fallback a icon.ico
 #   - Confirmación al cerrar
+#   - ✅ Versión visible en UI
 # ============================================================
 
+# ---------------------------
+# Versión del programa
+# ---------------------------
+
+APP_NAME = "Inventario TI"
+APP_VERSION = "1.0.0"
+APP_DISPLAY_NAME = f"{APP_NAME} - v{APP_VERSION}"
 
 # ---------------------------
 # Rutas correctas para Nuitka
@@ -25,18 +33,14 @@ def app_dir() -> str:
     """
     Carpeta real donde está el ejecutable final.
 
-    Recomendación Nuitka para onefile:
-    usar __compiled__.containing_dir cuando exista. :contentReference[oaicite:1]{index=1}
-
     Orden de preferencia:
-    1) __compiled__.containing_dir
+    1) __compiled__.containing_dir (Nuitka standalone/onefile)
     2) sys.argv[0]
     3) sys.executable
     4) __file__ (modo normal)
     """
     # 1) Ruta oficial recomendada por Nuitka
     try:
-        # __compiled__ existe solo cuando está compilado con Nuitka
         containing = __compiled__.containing_dir  # type: ignore[name-defined]
         if containing:
             return os.path.abspath(containing)
@@ -115,13 +119,15 @@ class InventarioApp(ctk.CTk):
 
         # --- Aplicar tema ---
         ctk.set_appearance_mode(self.theme_mode)
-        self.title("Inventario TI")
+
+        # Título incluye versión
+        self.title(APP_DISPLAY_NAME)
 
         # Icono ventana según tema (con fallback)
         self.apply_window_icon()
 
         # Tamaño + centrado
-        self.after(0, lambda: self.center_window(500, 280))
+        self.after(0, lambda: self.center_window(500, 300))
 
         # Confirmación al cerrar
         self.protocol("WM_DELETE_WINDOW", self.on_close)
@@ -130,19 +136,27 @@ class InventarioApp(ctk.CTk):
         self.grid_columnconfigure(0, weight=1)
 
         # ---------------------------
-        # Header: título + toggle
+        # Header: título + versión + toggle
         # ---------------------------
         header = ctk.CTkFrame(self, fg_color="transparent")
         header.grid(row=0, column=0, padx=20, pady=(18, 6), sticky="ew")
         header.grid_columnconfigure(0, weight=1)
         header.grid_columnconfigure(1, weight=0)
 
+        # Dos filas para dejar la versión bajo el título
         self.title_label = ctk.CTkLabel(
             header,
             text="Inventario de Equipos",
             font=ctk.CTkFont(size=22, weight="bold")
         )
         self.title_label.grid(row=0, column=0, sticky="w")
+
+        # self.version_label = ctk.CTkLabel(
+        #     header,
+        #     text=f"Versión {APP_VERSION}",
+        #     font=ctk.CTkFont(size=11),
+        # )
+        # self.version_label.grid(row=1, column=0, sticky="w", pady=(2, 0))
 
         # Botón toggle tema (arriba derecha)
         self.theme_btn = ctk.CTkButton(
@@ -155,7 +169,8 @@ class InventarioApp(ctk.CTk):
             command=self.toggle_theme,
             border_width=1
         )
-        self.theme_btn.grid(row=0, column=1, sticky="e")
+        # ocupa el alto del header (2 filas)
+        self.theme_btn.grid(row=0, column=1, rowspan=2, sticky="e")
 
         self.refresh_theme_button()
 
@@ -202,9 +217,9 @@ class InventarioApp(ctk.CTk):
             corner_radius=8,
             command=self.choose_output_dir
         )
-        self.change_dir_btn.grid(row=4, column=0, padx=20, pady=(2, 10), sticky="w")
+        self.change_dir_btn.grid(row=4, column=0, padx=20, pady=(2, 10))
 
-        # Status centrado en una sola línea
+        # centrado en una sola línea
         self.status = ctk.CTkLabel(
             self,
             text="",
@@ -287,16 +302,16 @@ class InventarioApp(ctk.CTk):
             main_style = {
                 "height": 40,
                 "corner_radius": 10,
-                "fg_color": "#E5E5E5",
-                "hover_color": "#DADADA",
-                "text_color": "#111111",
+                "fg_color": "#4B4B4B",
+                "hover_color": "#5C5C5C",
+                "text_color": "white",
                 "border_width": 0,
                 "bg_color": "transparent",
             }
             small_style = {
-                "fg_color": "#EAEAEA",
-                "hover_color": "#DDDDDD",
-                "text_color": "#111111",
+                "fg_color": "#4B4B4B",
+                "hover_color": "#5C5C5C",
+                "text_color": "white",
                 "border_width": 0,
             }
         else:
@@ -323,18 +338,19 @@ class InventarioApp(ctk.CTk):
     # ---------------------------
     # Ventana
     # ---------------------------
-    def center_window(self, ancho=500, alto=280):
+    def center_window(self, ancho=500, alto=300):
         self.update_idletasks()
         x = (self.winfo_screenwidth() - ancho) // 2
         y = (self.winfo_screenheight() - alto) // 2
         self.geometry(f"{ancho}x{alto}+{x}+{y}")
+        # Bloquear tamaño
+        self.resizable(False, False)
 
     # ---------------------------
     # Cierre con confirmación
     # ---------------------------
     def on_close(self):
         try:
-            # Oculta primero el menú
             self.withdraw()
             self.update_idletasks()
 
@@ -381,7 +397,7 @@ class InventarioApp(ctk.CTk):
                 messagebox.showerror("Error", f"No se pudo abrir la carpeta.\n{e}")
 
     # ---------------------------
-    # Inventario (sin doble botón)
+    # Inventario
     # ---------------------------
     def run_inventory(self):
         if self._running:
@@ -390,14 +406,12 @@ class InventarioApp(ctk.CTk):
 
         original_run_text = self.run_btn.cget("text")
 
-        # Feedback visual sin disabled para evitar "doble botón"
         self.status.configure(text="Ejecutando inventario...")
         self.run_btn.configure(text="Ejecutando...", hover=False)
         self.update_idletasks()
 
         try:
             csv_path = write_inventory_csv(self.output_dir)
-
             self.status.configure(text="Inventario finalizado.")
 
             messagebox.showinfo(
